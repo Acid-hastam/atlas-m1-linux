@@ -5,7 +5,7 @@ import signal
 import time
 from typing import Dict, Optional, Tuple
 
-from .animations import dance_frame, transition_frames
+from .animations import dance_frame_full, transition_frames
 from .config import config_mtime, load_config, read_value_file
 from .device import AtlasDevice, build_digits_frame, build_frame, describe_reply, parse_reply
 from .sensors import (
@@ -136,9 +136,11 @@ class AtlasDaemon:
             return 999.0, 1, False, False, False, None
 
         if item == "dance":
-            d0, d1, d2, dot = dance_frame(cfg.get("dance_style", "snake"), self.dance_step)
+            d0, d1, d2, dot, m_byte, use_f_dance = dance_frame_full(
+                cfg.get("dance_style", "snake"), self.dance_step
+            )
             self.dance_step += 1
-            return None, 1, True, False, True, (d0, d1, d2, dot)
+            return None, m_byte, True, use_f_dance, True, (d0, d1, d2, dot)
 
         if item == "cpu":
             t = find_cpu_temp(cfg.get("cpu_label", ""))
