@@ -1,0 +1,12 @@
+[Unit]
+Description=GAMDIAS ATLAS M1 case temperature display daemon
+After=default.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 %h/.local/bin/atlas-m1-temp.py
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target
