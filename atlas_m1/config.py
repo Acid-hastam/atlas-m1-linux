@@ -55,7 +55,7 @@ CYCLE_ALLOWED = (
     "clock",
 )
 
-DANCE_STYLES = ("snake", "cascade", "pulse", "bounce", "matrix", "slot", "countdown", "wave")
+DANCE_STYLES = ("snake", "cascade", "pulse", "bounce", "matrix", "slot", "countdown", "wave", "segments")
 ANIM_STYLES = ("snake", "roll", "sweep", "off")
 
 DEFAULT_CONFIG: Dict = {

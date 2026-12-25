@@ -94,6 +94,36 @@ def dance_frame(style: str, step: int) -> DigitFrame:
         d0, d1, d2 = seq[step % len(seq)]
         return (d0, d1, d2, 1)
 
+    if style == "segments":
+        # Hardware only accepts 0-9 (no raw segment bitmask), so build up by
+        # lit-segment count: 1(2) -> 7(3) -> 4(4) -> 3(5) -> 9(6) -> 8(7) and back.
+        seq = [
+            (1, 1, 1),
+            (7, 1, 1),
+            (7, 7, 1),
+            (7, 7, 7),
+            (4, 7, 7),
+            (4, 4, 7),
+            (4, 4, 4),
+            (3, 4, 4),
+            (3, 3, 4),
+            (3, 3, 3),
+            (9, 3, 3),
+            (9, 9, 3),
+            (9, 9, 9),
+            (8, 9, 9),
+            (8, 8, 9),
+            (8, 8, 8),
+            (9, 8, 8),
+            (9, 9, 8),
+            (3, 9, 9),
+            (4, 3, 3),
+            (7, 4, 4),
+            (1, 7, 7),
+        ]
+        d0, d1, d2 = seq[step % len(seq)]
+        return (d0, d1, d2, 1)
+
     return (1, 2, 3, 1)
 
 
