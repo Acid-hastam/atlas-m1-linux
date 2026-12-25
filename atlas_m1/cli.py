@@ -276,7 +276,11 @@ def cmd_set(args) -> int:
     if not args:
         print(f"{red('Usage:')} atlas-m1 set <number>")
         return 1
-    val = float(args[0])
+    try:
+        val = float(args[0])
+    except ValueError:
+        print(red(f"Invalid number '{args[0]}'. Example: atlas-m1 set 42.5"))
+        return 1
     cfg = load_config()
     cfg["custom_value"] = val
     cfg["mode"] = "set"
@@ -292,7 +296,11 @@ def cmd_volume_hud(args) -> int:
     cfg = load_config()
     cfg["volume_hud"] = args[0].lower() == "on"
     if len(args) > 1:
-        cfg["volume_hud_seconds"] = max(1.0, float(args[1]))
+        try:
+            cfg["volume_hud_seconds"] = max(1.0, float(args[1]))
+        except ValueError:
+            print(red(f"Invalid seconds '{args[1]}'. Example: atlas-m1 volume-hud on 3"))
+            return 1
     save_config(cfg)
     print(green("✓") + f" Volume HUD: {bold(green('on') if cfg['volume_hud'] else dim('off'))}")
     return 0
@@ -300,12 +308,14 @@ def cmd_volume_hud(args) -> int:
 
 def cmd_power_config(args) -> int:
     cfg = load_config()
-    if len(args) >= 1:
-        cfg["base_watts"] = max(0.0, float(args[0]))
-    if len(args) >= 2:
-        cfg["cpu_tdp_watts"] = max(5.0, float(args[1]))
-    if args:
-        save_config(cfg)
+    try:
+        if len(args) >= 1:
+            cfg["base_watts"] = max(0.0, float(args[0]))
+        if len(args) >= 2:
+            cfg["cpu_tdp_watts"] = max(5.0, float(args[1]))
+    except ValueError:
+        print(red("Invalid wattage value. Example: atlas-m1 power 35 65"))
+        return 1
     cfg["mode"] = "power"
     save_config(cfg)
     print(green("✓") + f" Power mode active (base={cfg['base_watts']:g}W, cpu_tdp={cfg['cpu_tdp_watts']:g}W)")
@@ -408,8 +418,13 @@ def main() -> int:
     if cmd == "set":
         return cmd_set(rest)
     if cmd == "cycle":
-        cfg = load_config(); cfg["cycle_seconds"] = max(1.0, float(rest[0])); save_config(cfg)
-        cs = cfg["cycle_seconds"]
+        if not rest:
+            print(f"{red('Usage:')} atlas-m1 cycle <seconds>"); return 1
+        try:
+            cs = max(1.0, float(rest[0]))
+        except ValueError:
+            print(red(f"Invalid seconds '{rest[0]}'. Example: atlas-m1 cycle 5")); return 1
+        cfg = load_config(); cfg["cycle_seconds"] = cs; save_config(cfg)
         print(green("✓") + f" Cycle interval set to {bold(f'{cs:g}s')}"); return 0
     if cmd == "gpu-sensor":
         if not rest or rest[0].lower() not in ("edge", "junction", "mem"):
@@ -425,14 +440,21 @@ def main() -> int:
     if cmd == "timer":
         if not rest:
             print(f"{red('Usage:')} atlas-m1 timer <90s|10m|1h>"); return 1
-        secs = _parse_duration(rest[0]); start_timer(load_config(), secs)
+        try:
+            secs = _parse_duration(rest[0])
+        except ValueError:
+            print(red(f"Invalid duration '{rest[0]}'. Example: 90s, 10m, 1h")); return 1
+        start_timer(load_config(), secs)
         print(green("✓") + f" Timer started: {bold(f'{secs:g}s')}"); return 0
     if cmd == "stopwatch":
         start_stopwatch(load_config())
         print(green("✓") + " Stopwatch started"); return 0
     if cmd == "pomodoro":
-        f_m = int(rest[0]) if len(rest) >= 1 else 25
-        b_m = int(rest[1]) if len(rest) >= 2 else 5
+        try:
+            f_m = int(rest[0]) if len(rest) >= 1 else 25
+            b_m = int(rest[1]) if len(rest) >= 2 else 5
+        except ValueError:
+            print(red("Invalid minutes. Example: atlas-m1 pomodoro 25 5")); return 1
         start_pomodoro(load_config(), f_m, b_m)
         print(green("✓") + f" Pomodoro started: {bold(f'{f_m}m focus / {b_m}m break')}"); return 0
     if cmd == "clock":

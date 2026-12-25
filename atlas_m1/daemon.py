@@ -133,7 +133,7 @@ class AtlasDaemon:
             return 0.0, 3, False, use_f, True, None
 
         if item == "heat_alert":
-            return 999.0, 1, False, False, False, None
+            return 999.0, 1, False, False, True, None
 
         if item == "dance":
             d0, d1, d2, dot, m_byte, use_f_dance = dance_frame_full(
@@ -153,13 +153,13 @@ class AtlasDaemon:
             return v, 2, True, use_f, True, None
 
         if item == "cpu_load":
-            return self.cpu_tracker.read(), 1, True, False, False, None
+            return self.cpu_tracker.read(), 1, True, False, True, None
 
         if item == "gpu_load":
-            return find_gpu_load(), 2, True, False, False, None
+            return find_gpu_load(), 2, True, False, True, None
 
         if item == "ram":
-            return find_ram_pct(), 1, True, False, False, None
+            return find_ram_pct(), 1, True, False, True, None
 
         if item == "power":
             cpu_pct = self.cpu_tracker.read() or 0.0
@@ -168,32 +168,32 @@ class AtlasDaemon:
                 base_watts=cfg.get("base_watts", 35.0),
                 cpu_tdp_watts=cfg.get("cpu_tdp_watts", 65.0),
             )
-            return total_w, 1, False, False, False, None
+            return total_w, 1, True, False, True, None
 
         if item == "gpu_watts":
-            return find_gpu_watts(), 2, False, False, False, None
+            return find_gpu_watts(), 2, True, False, True, None
 
         if item == "gpu_fan":
-            return find_gpu_fan_pct(), 2, False, False, False, None
+            return find_gpu_fan_pct(), 2, True, False, True, None
 
         if item == "ping":
-            return self.ping.get_ms(cfg.get("ping_host", "1.1.1.1")), 2, True, False, False, None
+            return self.ping.get_ms(cfg.get("ping_host", "1.1.1.1")), 2, True, False, True, None
 
         if item == "lan_ping":
-            return self.ping.get_ms(self._get_lan_host(cfg)), 1, True, False, False, None
+            return self.ping.get_ms(self._get_lan_host(cfg)), 1, True, False, True, None
 
         if item == "net":
             v = override_val if override_val is not None else self.net.read_mbs()
-            return v, 2, True, False, False, None
+            return v, 2, True, False, True, None
 
         if item == "pacman":
             if override_val is not None:
-                return override_val, 2, True, False, False, None
+                return override_val, 2, True, False, True, None
             pm = self.pacman.poll()
-            return (pm["speed_mbs"] if pm else 0.0), 2, True, False, False, None
+            return (pm["speed_mbs"] if pm else 0.0), 2, True, False, True, None
 
         if item == "volume":
-            return override_val, 1, False, False, False, None
+            return override_val, 1, True, False, True, None
 
         if item == "weather":
             t = self.weather.get_temp_c(cfg)
@@ -201,26 +201,26 @@ class AtlasDaemon:
             return v, w_slot, True, use_f, True, None
 
         if item == "set":
-            return float(cfg.get("custom_value", 42.0)), 1, True, False, False, None
+            return float(cfg.get("custom_value", 42.0)), 1, True, False, True, None
 
         if item == "file":
-            return read_value_file(), 1, True, False, False, None
+            return read_value_file(), 1, True, False, True, None
 
         if item == "clock":
             now_t = time.localtime()
-            # Alternate HH (prefixed 1HH) and MM (prefixed 2MM) every 2s
-            if int(elapsed) % 4 < 2:
-                return float(100 + now_t.tm_hour), 1, False, False, False, None
-            return float(200 + now_t.tm_min), 1, False, False, False, None
+            # Alternate HH (prefixed 1HH) and MM (prefixed 2MM) every 3s
+            if int(elapsed) % 6 < 3:
+                return float(100 + now_t.tm_hour), 1, True, False, True, None
+            return float(200 + now_t.tm_min), 1, True, False, True, None
 
         if item == "timer":
             rem = max(0.0, float(cfg.get("timer_end", 0.0)) - time.time())
-            return _format_mmss(rem), 1, False, False, False, None
+            return _format_mmss(rem), 1, True, False, True, None
 
         if item == "stopwatch":
             st = float(cfg.get("stopwatch_start", 0.0))
             secs = max(0.0, time.time() - st) if st > 0 else 0.0
-            return float(int(secs) % 1000), 1, False, False, False, None
+            return float(int(secs) % 1000), 1, True, False, True, None
 
         if item == "pomodoro":
             st = float(cfg.get("pomodoro_start", 0.0)) or time.time()
@@ -229,8 +229,8 @@ class AtlasDaemon:
             cyc = max(1, focus_s + break_s)
             pos = (time.time() - st) % cyc
             if pos < focus_s:
-                return _format_mmss(focus_s - pos), 1, False, False, False, None
-            return _format_mmss(cyc - pos), 2, False, False, False, None
+                return _format_mmss(focus_s - pos), 1, True, False, True, None
+            return _format_mmss(cyc - pos), 2, True, False, True, None
 
         return 0.0, 1, True, use_f, True, None
 
@@ -282,7 +282,7 @@ class AtlasDaemon:
                         show_unit=self._anim_show_unit,
                     )
                     self.dev.send(pkt)
-                    time.sleep(0.28)
+                    time.sleep(0.45)
                     continue
 
                 elapsed = time.monotonic() - self.start_t
