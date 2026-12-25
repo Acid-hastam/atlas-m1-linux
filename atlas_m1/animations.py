@@ -1,9 +1,9 @@
 """Fun digit dance patterns and smooth entry animations for Atlas M1.
 
-Note: The Atlas M1 HID protocol accepts decimal digits (0-9) and a single decimal
-point flag, not raw 7-segment bitmasks. These animations create snake, slide,
-roll, bounce, cascade, pulse, matrix, wave, and slot-machine effects using valid
-hardware digit frames.
+Verified on physical 1b80:b538 hardware:
+- Keep dot=1 and show_unit=True (b[13]=0) with >=0.5s frame interval for zero
+  blanks, zero strobing, and silky-smooth digit transitions.
+- Avoid all-zero (000) frames which can appear dim or blank.
 """
 
 import random
@@ -18,74 +18,83 @@ def dance_frame(style: str, step: int) -> DigitFrame:
     """Return a single (d0, d1, d2, dot) frame for the chosen dance style."""
     if style == "snake":
         seq = [
-            (0, 0, 1, 0),
-            (0, 1, 2, 0),
-            (1, 2, 3, 0),
-            (2, 3, 4, 0),
-            (3, 4, 5, 0),
-            (4, 5, 6, 0),
-            (5, 6, 7, 0),
-            (6, 7, 8, 0),
-            (7, 8, 9, 0),
-            (8, 9, 0, 0),
-            (9, 0, 0, 0),
-            (0, 0, 0, 0),
+            (1, 2, 3),
+            (2, 3, 4),
+            (3, 4, 5),
+            (4, 5, 6),
+            (5, 6, 7),
+            (6, 7, 8),
+            (7, 8, 9),
+            (8, 9, 8),
+            (9, 8, 7),
+            (8, 7, 6),
+            (7, 6, 5),
+            (6, 5, 4),
+            (5, 4, 3),
+            (4, 3, 2),
+            (3, 2, 1),
+            (2, 1, 2),
         ]
-        return seq[step % len(seq)]
+        d0, d1, d2 = seq[step % len(seq)]
+        return (d0, d1, d2, 1)
 
     if style == "cascade":
         d = (step % 9) + 1
-        return (d, d, d, step % 2)
+        return (d, d, d, 1)
 
     if style == "pulse":
-        seq = [0, 1, 3, 6, 8, 6, 3, 1]
+        seq = [1, 2, 4, 6, 8, 9, 8, 6, 4, 2]
         d = seq[step % len(seq)]
-        return (d, d, d, 1 if d >= 6 else 0)
+        return (d, d, d, 1)
 
     if style == "bounce":
         seq = [
-            (8, 0, 0, 0),
-            (0, 8, 0, 0),
-            (0, 0, 8, 0),
-            (0, 8, 0, 1),
-            (8, 0, 0, 1),
-            (0, 8, 0, 0),
+            (8, 1, 1),
+            (1, 8, 1),
+            (1, 1, 8),
+            (1, 8, 1),
+            (8, 1, 1),
+            (8, 8, 1),
+            (1, 8, 8),
+            (8, 8, 1),
         ]
-        return seq[step % len(seq)]
+        d0, d1, d2 = seq[step % len(seq)]
+        return (d0, d1, d2, 1)
 
     if style == "matrix":
         rng = random.Random(step * 7919)
-        return (rng.randint(0, 9), rng.randint(0, 9), rng.randint(0, 9), rng.randint(0, 1))
+        return (rng.randint(1, 9), rng.randint(1, 9), rng.randint(1, 9), 1)
 
     if style == "slot":
-        # Spins quickly then locks digits left-to-right every 12 steps
-        phase = step % 12
-        target = ((step // 12) * 3 + 4, (step // 12) * 7 + 2, (step // 12) * 5 + 8)
-        t0, t1, t2 = (x % 10 for x in target)
-        d0 = t0 if phase >= 4 else (step * 3) % 10
-        d1 = t1 if phase >= 7 else (step * 5 + 1) % 10
-        d2 = t2 if phase >= 10 else (step * 7 + 2) % 10
-        return (d0, d1, d2, 1 if phase >= 10 else 0)
+        # Spins smoothly then locks digits left-to-right every 9 steps
+        phase = step % 9
+        t0 = ((step // 9) * 3 + 4) % 9 + 1
+        t1 = ((step // 9) * 7 + 2) % 9 + 1
+        t2 = ((step // 9) * 5 + 8) % 9 + 1
+        d0 = t0 if phase >= 3 else ((step * 3) % 9) + 1
+        d1 = t1 if phase >= 5 else ((step * 5 + 1) % 9) + 1
+        d2 = t2 if phase >= 7 else ((step * 7 + 2) % 9) + 1
+        return (d0, d1, d2, 1)
 
     if style == "countdown":
-        seq = [9, 8, 7, 6, 5, 4, 3, 2, 1, 0]
-        d = seq[step % len(seq)]
-        return (d, d, d, 0)
+        d = 9 - (step % 9)
+        return (d, d, d, 1)
 
     if style == "wave":
         seq = [
-            (1, 0, 0, 0),
-            (1, 4, 0, 1),
-            (1, 4, 8, 1),
-            (4, 8, 8, 1),
-            (8, 8, 4, 1),
-            (8, 4, 1, 1),
-            (4, 1, 0, 0),
-            (0, 0, 0, 0),
+            (1, 1, 4),
+            (1, 4, 8),
+            (4, 8, 8),
+            (8, 8, 4),
+            (8, 4, 1),
+            (4, 1, 1),
+            (1, 4, 1),
+            (4, 8, 4),
         ]
-        return seq[step % len(seq)]
+        d0, d1, d2 = seq[step % len(seq)]
+        return (d0, d1, d2, 1)
 
-    return (0, 0, 0, 0)
+    return (1, 2, 3, 1)
 
 
 def transition_frames(target_value: float, style: str = "snake", decimal: bool = True) -> List[DigitFrame]:
@@ -96,7 +105,6 @@ def transition_frames(target_value: float, style: str = "snake", decimal: bool =
         return [final]
 
     if style == "snake":
-        # Slide digits in from the right corner like a snake: 00t0 -> 0t0t1 -> t0t1t2
         return [
             (0, 0, t0, tdot),
             (0, t0, t1, tdot),
@@ -104,7 +112,6 @@ def transition_frames(target_value: float, style: str = "snake", decimal: bool =
         ]
 
     if style == "roll":
-        # Fast upward roll settling onto the target number
         return [
             ((t0 + 6) % 10, (t1 + 6) % 10, (t2 + 6) % 10, tdot),
             ((t0 + 3) % 10, (t1 + 3) % 10, (t2 + 3) % 10, tdot),
@@ -113,7 +120,6 @@ def transition_frames(target_value: float, style: str = "snake", decimal: bool =
         ]
 
     if style == "sweep":
-        # Lock digits one by one from left to right
         return [
             (t0, 0, 0, tdot),
             (t0, t1, 0, tdot),

@@ -77,8 +77,8 @@ class AtlasDaemon:
 
     def _resolve_active_item(self, cfg: Dict, elapsed: float) -> Tuple[str, Optional[float], Optional[str]]:
         """Return (item_name, hud_value_override, tag_extra)."""
-        # 1. Volume HUD override (works in every mode except off)
-        if cfg["mode"] != "off" and cfg.get("volume_hud", True):
+        # 1. Volume HUD override (skip during off and dance so animations stay clean)
+        if cfg["mode"] not in ("off", "dance") and cfg.get("volume_hud", True):
             vol_ev = self.volume.poll(hud_seconds=cfg.get("volume_hud_seconds", 3.0))
             if vol_ev is not None:
                 return "volume", float(vol_ev[0]), vol_ev[1]
@@ -138,7 +138,7 @@ class AtlasDaemon:
         if item == "dance":
             d0, d1, d2, dot = dance_frame(cfg.get("dance_style", "snake"), self.dance_step)
             self.dance_step += 1
-            return None, 1, False, False, False, (d0, d1, d2, dot)
+            return None, 1, True, False, True, (d0, d1, d2, dot)
 
         if item == "cpu":
             t = find_cpu_temp(cfg.get("cpu_label", ""))
@@ -335,7 +335,7 @@ class AtlasDaemon:
                     print(f"Display {item.upper()}={val_s} ({extra or cfg['unit']}) -> {describe_reply(reply)}", flush=True)
                     self.last_logged_tag = tag
 
-                interval = cfg["dance_interval"] if item == "dance" else cfg["interval"]
+                interval = max(0.5, cfg["dance_interval"]) if item == "dance" else cfg["interval"]
                 time.sleep(max(0.05, interval - 0.05))
             except OSError as exc:
                 print(f"I/O error on {self.dev.path}: {exc}; reconnecting...", flush=True)

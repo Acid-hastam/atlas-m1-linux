@@ -82,7 +82,7 @@ DEFAULT_CONFIG: Dict = {
     "ping_host": "1.1.1.1",
     "lan_ping_host": "",
     "dance_style": "snake",
-    "dance_interval": 0.35,
+    "dance_interval": 0.55,
     "transition_anim": "snake",
     "custom_value": 42.0,
     "timer_end": 0.0,
@@ -122,7 +122,7 @@ def load_config() -> Dict:
     for key, lo, default in (
         ("cycle_seconds", 1.0, 5.0),
         ("interval", 0.2, 0.5),
-        ("dance_interval", 0.15, 0.35),
+        ("dance_interval", 0.5, 0.55),
         ("volume_hud_seconds", 1.0, 3.0),
         ("heat_alert_c", 40.0, 85.0),
         ("base_watts", 0.0, 35.0),
