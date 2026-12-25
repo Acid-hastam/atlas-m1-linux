@@ -57,6 +57,7 @@ class AtlasDaemon:
         self._lan_gw_ts = time.monotonic()
 
         self.start_t = time.monotonic()
+        self.dance_tick = 0
         self.dance_step = 0
         self.last_detected_mode = 1
         self.last_logged_tag: Optional[str] = None
@@ -136,10 +137,13 @@ class AtlasDaemon:
             return 999.0, 1, False, False, True, None
 
         if item == "dance":
+            hold = max(1, int(cfg.get("dance_hold", 2)))
+            step = self.dance_tick // hold
+            self.dance_tick += 1
+            self.dance_step = step
             d0, d1, d2, dot, m_byte, use_f_dance = dance_frame_full(
-                cfg.get("dance_style", "snake"), self.dance_step
+                cfg.get("dance_style", "snake"), step
             )
-            self.dance_step += 1
             return None, m_byte, True, use_f_dance, True, (d0, d1, d2, dot)
 
         if item == "cpu":
@@ -326,6 +330,7 @@ class AtlasDaemon:
                         show_unit=show_unit,
                     )
 
+                loop_start = time.monotonic()
                 reply = self.dev.send(pkt, off_transition=(item == "off"))
                 info = parse_reply(reply)
                 if info is not None:
@@ -338,7 +343,9 @@ class AtlasDaemon:
                     self.last_logged_tag = tag
 
                 interval = max(0.5, cfg["dance_interval"]) if item == "dance" else cfg["interval"]
-                time.sleep(max(0.05, interval - 0.05))
+                sleep_for = interval - (time.monotonic() - loop_start)
+                if sleep_for > 0.02:
+                    time.sleep(sleep_for)
             except OSError as exc:
                 print(f"I/O error on {self.dev.path}: {exc}; reconnecting...", flush=True)
                 self.dev.close()

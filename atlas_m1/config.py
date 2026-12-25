@@ -99,7 +99,8 @@ DEFAULT_CONFIG: Dict = {
     "ping_host": "1.1.1.1",
     "lan_ping_host": "",
     "dance_style": "snake",
-    "dance_interval": 0.55,
+    "dance_interval": 0.5,
+    "dance_hold": 2,
     "transition_anim": "snake",
     "custom_value": 42.0,
     "timer_end": 0.0,
@@ -155,6 +156,10 @@ def load_config() -> Dict:
         cfg["weather_refresh_minutes"] = max(5, int(cfg.get("weather_refresh_minutes", 15)))
     except (TypeError, ValueError):
         cfg["weather_refresh_minutes"] = 15
+    try:
+        cfg["dance_hold"] = max(1, int(cfg.get("dance_hold", 2)))
+    except (TypeError, ValueError):
+        cfg["dance_hold"] = 2
 
     if cfg.get("weather_slot") not in ("cpu", "gpu"):
         cfg["weather_slot"] = "gpu"
